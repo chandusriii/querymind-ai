@@ -109,4 +109,12 @@ with gr.Blocks(title="QueryMind AI", theme=gr.themes.Soft()) as demo:
 
 
 if __name__ == "__main__":
-    demo.launch()
+    import os
+    from database.db import initialize_database
+
+    initialize_database()
+
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=int(os.environ.get("PORT", 7860)),
+    )
