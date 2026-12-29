@@ -1,6 +1,10 @@
 import re
 
 
+# --------------------------------------------------
+# ALLOWED DATABASE TABLES
+# --------------------------------------------------
+
 ALLOWED_TABLES = {
     "customers",
     "products",
@@ -9,6 +13,10 @@ ALLOWED_TABLES = {
     "payments"
 }
 
+
+# --------------------------------------------------
+# FORBIDDEN SQL KEYWORDS
+# --------------------------------------------------
 
 FORBIDDEN_KEYWORDS = {
     "INSERT",
@@ -27,45 +35,94 @@ FORBIDDEN_KEYWORDS = {
 }
 
 
+# --------------------------------------------------
+# SQL VALIDATION FUNCTION
+# --------------------------------------------------
+
 def validate_sql(sql_query: str) -> tuple[bool, str]:
+
     """
-    Validate an SQL query before database execution.
+    Validate SQL queries before database execution.
+
+    Security checks:
+    1. Empty query detection.
+    2. SELECT/WITH statement enforcement.
+    3. SQL comment rejection.
+    4. Multiple statement rejection.
+    5. Forbidden keyword detection.
+    6. Database table allowlist validation.
 
     Returns:
         (True, success message) if valid.
         (False, error message) if invalid.
     """
 
-    if not sql_query or not sql_query.strip():
+    # ----------------------------------------------
+    # CHECK 1: Empty Input
+    # ----------------------------------------------
+
+    if not isinstance(sql_query, str) or not sql_query.strip():
+
         return False, "SQL query cannot be empty."
 
     query = sql_query.strip()
 
-    # Reject SQL comments
-    if "--" in query or "/*" in query or "*/" in query:
+    # ----------------------------------------------
+    # CHECK 2: Reject SQL Comments
+    # ----------------------------------------------
+
+    if re.search(r"--|/\*|\*/", query):
+
         return False, "SQL comments are not allowed."
 
-    # Allow only SELECT or WITH queries
-    if not re.match(r"^(SELECT|WITH)\b", query, re.IGNORECASE):
+    # ----------------------------------------------
+    # CHECK 3: Allow SELECT and WITH Only
+    # ----------------------------------------------
+
+    if not re.match(
+        r"^(SELECT|WITH)\b",
+        query,
+        re.IGNORECASE
+    ):
+
         return False, "Only SELECT queries are allowed."
 
-    # Reject multiple SQL statements
+    # ----------------------------------------------
+    # CHECK 4: Reject Multiple Statements
+    # ----------------------------------------------
+
     query_without_trailing_semicolon = query.rstrip(";").strip()
 
     if ";" in query_without_trailing_semicolon:
+
         return False, "Multiple SQL statements are not allowed."
 
-    # Reject dangerous SQL keywords
-    keywords = re.findall(r"\b[A-Za-z_]+\b", query)
+    # ----------------------------------------------
+    # CHECK 5: Reject Forbidden Keywords
+    # ----------------------------------------------
+
+    keywords = re.findall(
+        r"\b[A-Za-z_]+\b",
+        query
+    )
 
     for keyword in keywords:
-        if keyword.upper() in FORBIDDEN_KEYWORDS:
-            return False, f"Forbidden SQL keyword detected: {keyword}"
 
-    # Extract table names used in FROM and JOIN clauses
+        if keyword.upper() in FORBIDDEN_KEYWORDS:
+
+            return False, (
+                f"Forbidden SQL keyword detected: {keyword}"
+            )
+
+    # ----------------------------------------------
+    # CHECK 6: Validate Referenced Tables
+    # ----------------------------------------------
+
     table_pattern = (
         r"\b(?:FROM|JOIN)\s+"
-        r"(?:[\"`\[]?)([A-Za-z_][A-Za-z0-9_]*)"
+        r"(?:[\"`\[])?"
+        r"([A-Za-z_][A-Za-z0-9_]*)"
+        r"(?:[\"`\]])?"
     )
 
     referenced_tables = re.findall(
@@ -75,10 +132,25 @@ def validate_sql(sql_query: str) -> tuple[bool, str]:
     )
 
     for table in referenced_tables:
+
         if table.lower() not in ALLOWED_TABLES:
-            return False, f"Unauthorized table detected: {table}"
+
+            return False, (
+                f"Unauthorized table detected: {table}"
+            )
+
+    # ----------------------------------------------
+    # CHECK 7: Require a Database Table
+    # ----------------------------------------------
 
     if not referenced_tables:
-        return False, "No valid database table was identified."
+
+        return False, (
+            "No valid database table was identified."
+        )
+
+    # ----------------------------------------------
+    # VALIDATION SUCCESS
+    # ----------------------------------------------
 
     return True, "SQL query passed validation."

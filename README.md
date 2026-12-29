@@ -1,110 +1,116 @@
 # QueryMind AI
 
-**QueryMind AI** is a natural-language-to-SQL application that lets users ask questions about a sample business database in plain English. It uses Google Gemini to interpret questions, generate SQLite queries, and explain the returned data through a Streamlit interface.
-
-> The project is an educational AI engineering application. SQL validation and SQLite read-only execution provide defensive controls, but this should not be treated as a fully production-hardened SQL execution service.
+**QueryMind AI** is a natural-language-to-SQL application that allows users to query structured databases using everyday English. It uses Google Gemini to generate SQL queries, validates them with SQL guardrails, executes permitted queries against SQLite, and presents the results through interactive interfaces.
 
 ## Features
 
-- **Natural-language query understanding** — identifies the user's intent and whether clarification is needed.
-- **AI-powered SQL generation** — converts supported questions into SQLite `SELECT` queries.
-- **SQL validation** — checks generated SQL before execution.
-- **Read-only database access** — opens the SQLite database in read-only mode.
-- **SQLite authorization** — restricts accessible tables and allowed SQL functions.
-- **Execution limits** — applies a query time limit and caps returned rows.
-- **AI result explanations** — summarizes query results in natural language.
-- **Clarification handling** — asks for more detail when a question is ambiguous.
-- **Streamlit interface** — provides a simple UI for submitting questions and inspecting SQL and results.
-- **LangChain Runnable pipeline** — orchestrates understanding, generation, execution, and explanation.
+- **Natural Language to SQL:** Converts user questions into SQL queries using Google Gemini.
+- **SQL Validation:** Restricts execution to permitted read-only SELECT queries.
+- **Database Security:** Uses read-only SQLite connections, an authorizer, execution time limits, and result limits.
+- **Result Explanation:** Provides natural-language explanations of query results.
+- **Redis Caching:** Caches successful query results to reduce repeated processing.
+- **Langfuse Observability:** Tracks query execution and application traces.
+- **Interactive Interfaces:** Supports both Streamlit and Gradio.
+- **Evaluation:** Includes a benchmark of 10 questions to evaluate SQL validity, execution, and result accuracy.
 
 ## Architecture
 
 ```text
-User question
+User Question
      |
      v
-Streamlit interface (app.py)
+Natural Language Processing
      |
      v
-Query pipeline (LangChain Runnables)
+Google Gemini
      |
-     +--> Query understanding
-     |        |
-     |        +--> Clarification response (when needed)
+     v
+SQL Generation
      |
-     +--> SQL generation (Gemini)
-              |
-              v
-        SQL validation
-              |
-              v
-        SQLite query executor
-        - read-only connection
-        - SQLite authorizer
-        - execution time limit
-        - maximum result rows
-              |
-              v
-        Result explanation (Gemini)
-              |
-              v
-        Structured response to Streamlit
+     v
+SQL Validation and Guardrails
+     |
+     v
+Redis Cache Check
+     |
+     v
+Read-only SQLite Database
+     |
+     v
+Query Results
+     |
+     v
+Natural Language Explanation
+     |
+     v
+Streamlit / Gradio Interface
+
+Langfuse tracks application traces and query execution.
 ```
 
-## Technology Stack
+## Tech Stack
 
 - Python
-- Streamlit
-- LangChain / LangChain Core
-- Google Gemini through `langchain-google-genai`
+- Google Gemini
+- LangChain
 - SQLite
+- Streamlit
+- Gradio
+- Redis
+- Langfuse
 - Pandas
 - Pydantic
-- python-dotenv
-- Pytest (for automated tests, if the test suite is included in the repository)
+- Pytest
 
 ## Database Schema
 
-The sample SQLite database (`querymind.db`) contains these tables:
+The application uses five related tables:
 
-| Table | Example columns |
-|---|---|
-| `customers` | `customer_id`, `name`, `email`, `city`, `signup_date` |
-| `products` | `product_id`, `product_name`, `category`, `price`, `stock` |
-| `orders` | `order_id`, `customer_id`, `order_date`, `status`, `total_amount` |
-| `order_items` | `item_id`, `order_id`, `product_id`, `quantity`, `unit_price` |
-| `payments` | `payment_id`, `order_id`, `payment_method`, `payment_status`, `amount`, `payment_date` |
-
-The relationships include customers-to-orders, orders-to-order-items, products-to-order-items, and orders-to-payments.
+- `customers` – Customer information.
+- `products` – Product details and stock information.
+- `orders` – Customer orders and order totals.
+- `order_items` – Individual products within orders.
+- `payments` – Payment details and statuses.
 
 ## Project Structure
 
 ```text
 querymind-ai/
+│
+├── cache/
+│   └── redis_cache.py
+│
 ├── chains/
-│   ├── __init__.py
-│   ├── query_understanding.py
-│   ├── sql_generation.py
-│   ├── sql_validation.py
-│   ├── result_explanation.py
-│   └── query_pipeline.py
+│   ├── query_pipeline.py
+│   └── sql_validation.py
+│
 ├── database/
+│   ├── db.py
+│   ├── schema.py
+│   ├── sample_data.py
 │   └── query_executor.py
+│
+├── evaluation/
+│   ├── benchmark.py
+│   ├── run_evaluation.py
+│   └── reports/
+│
+├── prompts/
 ├── schemas/
-│   └── output_models.py
+├── tests/
 ├── utils/
+│
 ├── app.py
-├── main.py
+├── gradio_app.py
 ├── config.py
-├── querymind.db
+├── main.py
+├── requirements.txt
+├── requirements-dev.txt
 ├── .env.example
-├── .gitignore
-└── requirements.txt
+└── README.md
 ```
 
-The exact files may vary as the project evolves. Keep `querymind.db` in the project root unless you also update the database path configured in `database/query_executor.py`.
-
-## Getting Started
+## Installation and Setup
 
 ### 1. Clone the repository
 
@@ -113,132 +119,132 @@ git clone https://github.com/chandusriii/querymind-ai.git
 cd querymind-ai
 ```
 
-### 2. Create and activate a virtual environment
-
-**Windows PowerShell**
-
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux**
+### 2. Create a virtual environment
 
 ```bash
 python -m venv venv
-source venv/bin/activate
+```
+
+Activate it on Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install dependencies
-
-If `requirements.txt` is populated:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-If you are setting up the environment before the dependency file is finalized, install the core packages:
+### 4. Initialize the database
 
 ```bash
-pip install streamlit pandas python-dotenv pydantic langchain langchain-core langchain-google-genai pytest
+python -m database.db
 ```
 
-### 4. Configure environment variables
+This creates the SQLite database and loads the sample data.
 
-Create a local `.env` file in the project root. You can start from `.env.example`:
+### 5. Configure environment variables
 
-**Windows PowerShell**
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Add your own Google AI API key and model name to `.env`:
+Create a `.env` file in the project root:
 
 ```env
-GOOGLE_API_KEY=your_google_ai_api_key
+GOOGLE_API_KEY=your_google_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_DB=0
+REDIS_CACHE_TTL=3600
+
+LANGFUSE_PUBLIC_KEY=your_langfuse_public_key
+LANGFUSE_SECRET_KEY=your_langfuse_secret_key
+LANGFUSE_HOST=https://cloud.langfuse.com
 ```
 
-Use a model that is available to your Google AI account and supported by the installed integration.
+Keep your actual `.env` file private. Never commit API keys or secret credentials.
 
-**Important:** Never commit `.env`, API keys, or other credentials. Keep `.env` listed in `.gitignore`. Commit only `.env.example` with placeholder values.
+### 6. Start Redis
 
-### 5. Run the application
+If Redis is not already running, you can start it using Docker:
 
-From the project root, with the virtual environment activated:
+```bash
+docker run -d --name querymind-redis -p 6379:6379 redis:7-alpine
+```
+
+### 7. Run the application
+
+**Streamlit:**
 
 ```bash
 streamlit run app.py
 ```
 
-Streamlit will print a local address in the terminal. Open that address in your browser.
+**Gradio:**
 
-## Example Questions
+```bash
+python gradio_app.py
+```
 
-Try questions such as:
+## Evaluation
+
+QueryMind AI includes a benchmark containing 10 natural-language questions covering customer information, products, orders, payments, and spending analysis.
+
+The evaluation script checks:
+
+- SQL validity
+- Query execution
+- Result accuracy
+- Overall benchmark success
+
+Run the evaluation:
+
+```bash
+python -m evaluation.run_evaluation
+```
+
+The latest benchmark run achieved:
+
+| Metric | Result |
+|---|---:|
+| SQL Validity Rate | 100% |
+| Execution Accuracy Rate | 100% |
+| Result Accuracy Rate | 100% |
+| Overall Success Rate | 100% |
+
+**Note:** These results reflect the current 10-question benchmark and its result-comparison rules. They should not be interpreted as universal accuracy across all possible user queries.
+
+The evaluation report is saved in:
 
 ```text
-Show me all customers.
-Show all customers from Vijayawada.
-Show the total number of orders for each order status.
-Show product names and their total quantities sold.
-Show me the top 5 customers by total spending.
-Show me customers from Antarctica.
+evaluation/reports/evaluation_report.json
 ```
 
-For an ambiguous question such as `Show me the data`, the application should ask which information or table the user wants to explore.
+## Security and Guardrails
 
-## Running Tests
+QueryMind AI includes multiple safeguards:
 
-If the project's automated tests are stored in a `tests/` directory, run:
+- Only SELECT queries are permitted.
+- Data-modification statements such as INSERT, UPDATE, and DELETE are rejected.
+- Unauthorized database tables are restricted.
+- SQLite is opened in read-only mode.
+- Query execution has a time limit.
+- Query results have a maximum row limit.
+- Redis caching is used for successful query results.
 
-```bash
-pytest -v
-```
+## Limitations
 
-To check Python syntax for the main pipeline and query executor:
-
-```bash
-python -m py_compile chains/query_pipeline.py
-python -m py_compile database/query_executor.py
-```
-
-Run tests from the project root with the virtual environment activated.
-
-## Security and Limitations
-
-QueryMind AI includes several defensive measures:
-
-- Generated SQL is checked before execution.
-- The SQLite connection is opened in read-only mode.
-- A SQLite authorizer limits table reads and SQL functions.
-- Query execution has a progress-handler time limit.
-- Results are capped to a configured maximum row count.
-- API credentials are loaded from environment variables rather than hard-coded in source files.
-
-These controls reduce risk but do not guarantee that arbitrary model-generated SQL is safe. Regex-based SQL validation has limitations, and a SQLite progress handler is not a strict wall-clock process timeout. Before using this design with sensitive or production data, add parser-based SQL validation, stricter schema/column allowlists, robust isolation, access controls, monitoring, and security testing.
-
-Do not place real customer information, passwords, API keys, or other secrets in the sample database or repository.
-
-## Current Scope
-
-This project currently demonstrates a single-user local workflow with a SQLite sample database and a Streamlit frontend. Authentication, multi-user access control, production deployment, and enterprise-grade database governance are outside the current scope unless implemented separately.
-
-## Future Enhancements
-
-- Support additional database engines.
-- Add query history and saved questions.
-- Add visual charts for analytical results.
-- Improve schema-aware SQL generation.
-- Add stronger parser-based SQL validation.
-- Add authentication and role-based access control.
-- Add deployment and observability workflows.
+- Query generation depends on the capabilities of the configured Gemini model.
+- The benchmark covers a limited set of predefined questions.
+- Complex or ambiguous natural-language questions may require rephrasing.
+- Redis and Langfuse integrations require their respective configurations.
 
 ## Author
 
 **Chandu Sri**  
 AI/ML Engineer
 
-- GitHub: [@chandusriii](https://github.com/chandusriii)
-- Project repository: [QueryMind AI](https://github.com/chandusriii/querymind-ai)
+- GitHub: https://github.com/chandusriii
+- LinkedIn: https://linkedin.com/in/chandusri-ai-ml
+- Portfolio: https://chandusriii.github.io/chandusriii/
