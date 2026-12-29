@@ -2,6 +2,14 @@
 
 **QueryMind AI** is a natural-language-to-SQL application that allows users to query structured databases using everyday English. It uses Google Gemini to generate SQL queries, validates them with SQL guardrails, executes permitted queries against SQLite, and presents the results through interactive interfaces.
 
+## Live Demo
+
+**Try QueryMind AI:** https://querymind-ai-365g.onrender.com/
+
+The public Gradio application is deployed on Render. The hosted demo uses a sample SQLite business database and supports natural-language questions about customers, products, orders, order items, and payments.
+
+> The Render free instance may spin down after inactivity, so the first request can take a little time to load. Its filesystem is ephemeral; the demo initializes its sample database when the application starts.
+
 ## Features
 
 - **Natural Language to SQL:** Converts user questions into SQL queries using Google Gemini.
@@ -128,7 +136,7 @@ python -m venv venv
 Activate it on Windows:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+.\\venv\\Scripts\\Activate.ps1
 ```
 
 ### 3. Install dependencies
@@ -187,6 +195,19 @@ streamlit run app.py
 python gradio_app.py
 ```
 
+## Deployment
+
+The Gradio interface is configured to bind to `0.0.0.0` and use the `PORT` environment variable when provided by the hosting platform.
+
+The live demo is hosted on Render:
+
+- **Service:** QueryMind AI
+- **Public URL:** https://querymind-ai-365g.onrender.com/
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `python gradio_app.py`
+
+Configure the required API credentials and observability settings as environment variables in the hosting dashboard. Do not commit secrets to the repository.
+
 ## Evaluation
 
 QueryMind AI includes a benchmark containing 10 natural-language questions covering customer information, products, orders, payments, and spending analysis.
@@ -239,6 +260,7 @@ QueryMind AI includes multiple safeguards:
 - The benchmark covers a limited set of predefined questions.
 - Complex or ambiguous natural-language questions may require rephrasing.
 - Redis and Langfuse integrations require their respective configurations.
+- The Render free service may spin down after inactivity, and its local filesystem is not persistent.
 
 ## Author
 
