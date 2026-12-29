@@ -61,7 +61,7 @@ with gr.Blocks(title="QueryMind AI", theme=gr.themes.Soft()) as demo:
             with gr.Row():
                 submit = gr.Button("Ask QueryMind AI", variant="primary")
                 clear = gr.ClearButton(
-                    components=[],
+                    components=[question],
                     value="Clear",
                 )
 
@@ -79,7 +79,7 @@ with gr.Blocks(title="QueryMind AI", theme=gr.themes.Soft()) as demo:
 
     status = gr.Markdown()
 
-    explanation = gr.Markdown(label="AI insights")
+    explanation = gr.Markdown()
 
     sql_output = gr.Code(
         label="Generated SQL",
